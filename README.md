@@ -85,8 +85,10 @@ GitHub `main` 브랜치에 푸시하면 Cloudflare Pages가 자동으로 다시 
 3. 프로젝트 이름 **`kwaktempick`**, 프로덕션 브랜치 **`main`**, Framework preset **None**, 빌드 명령 비움, 빌드 출력 디렉터리 `/`(또는 비움) → **Save and Deploy**
 4. 1분 안에 https://kwaktempick.pages.dev 공개
 
-API로 바로 올리려면(토큰은 vault의 `CLOUDFLARE_API_TOKEN`):
+API로 바로 올리려면(토큰은 vault 비밀값 `CLOUDFLARE_API_TOKEN`, 작업공간의 `tools/kwaktempick_deploy_pages.py`):
 
 ```bash
-python3 deploy_pages.py   # 저장소 밖 도구로 보관
+CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_TOKEN" python3 tools/kwaktempick_deploy_pages.py
 ```
+
+이 프로젝트는 Direct Upload 방식으로 만들어져 있어서, Git에 푸시하는 것만으로는 자동 배포되지 않습니다. 상품을 고친 뒤에는 위 명령으로 다시 올리거나, Cloudflare 대시보드에서 Git 연결 프로젝트를 새로 만들어 주세요.
