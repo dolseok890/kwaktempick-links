@@ -29,9 +29,9 @@
 
 | 파일 | 역할 |
 | --- | --- |
-| `index.html` | 화면 골격. 상단 대가성 공식 문구·헤더·검색창·카드 목록·하단 안내 |
-| `styles.css` | 색·타이포·카드 스타일, `max-width: 520px` 단일 열 반응형 |
-| `app.js` | `products.json`을 읽어 번호별 카드로 그림. 번호/키워드 검색, 카테고리 SVG 일러스트 |
+| `index.html` | 화면 골격. 상단 대가성 공식 문구·헤더·검색창·카테고리 탭(전체·여행·생활용품)·카드 목록·하단 안내 |
+| `styles.css` | 색·타이포·카드·탭 스타일, `max-width: 520px` 단일 열 반응형 |
+| `app.js` | `products.json`을 읽어 번호별 카드로 그림. 카테고리 탭(`category`)·번호/키워드 검색, 썸네일 SVG 일러스트, 빈 화면 안내 |
 | `products.json` | **상품 데이터(여기만 고치면 됩니다)** |
 | `_headers` | Cloudflare Pages 응답 헤더(캐시 방지 등) |
 | `404.html` | 없는 주소로 들어왔을 때 안내 |
@@ -48,7 +48,8 @@
   "checkedAt": "2027.01.02",
   "url": "https://naver.me/XXXX",
   "tag": "태그",
-  "category": "travel | adapter | shoes | bottle | default",
+  "category": "travel",
+  "icon": "travel | adapter | shoes | bottle | default",
   "image": null,
   "keywords": ["검색어1", "검색어2"]
 }
@@ -58,9 +59,12 @@
 - `price` — 숫자(원). 화면에는 `19,900원`으로 표시됩니다. `priceText`를 넣으면 그 문구를 그대로 씁니다.
 - `checkedAt` — 확인일. 화면에는 `2027.01.02 확인`으로 표시됩니다.
 - `url` — 네이버 쇼핑 커넥트 단축 링크(`https://naver.me/...`). 버튼은 새 창으로 열리고 `rel="noopener noreferrer sponsored"`가 붙습니다.
-- `image` — 로컬에 실제 상품 이미지가 있을 때만 `"assets/파일명.jpg"`처럼 넣습니다. `null`이면 카테고리 선 일러스트로 표시됩니다. 이미지 로드에 실패하면 자동으로 일러스트로 돌아갑니다.
-- `category` — `travel`(종이비행기) · `adapter`(플러그) · `shoes`(패딩슈즈) · `bottle`(공병) · `default`(쇼핑백).
+- `category` — **상단 탭 분류**. `travel`(여행) 또는 `living`(생활용품). 이 값만 지정하면 해당 탭에 자동으로 들어가고, `전체` 탭에는 항상 모든 상품이 보입니다. 탭에 상품이 하나도 없으면 `곧 생활용품 추천이 올라와요.` 같은 빈 화면 안내와 `전체 보기` 버튼이 나옵니다.
+- `icon` — 썸네일 선 일러스트: `travel`(종이비행기) · `adapter`(플러그) · `shoes`(패딩슈즈) · `bottle`(공병) · `default`(쇼핑백). 없으면 `category`가 그림 이름과 같을 때 그 그림(`travel`), 그 밖에는 `default`(쇼핑백)로 표시됩니다.
+- `image` — 로컬에 실제 상품 이미지가 있을 때만 `"assets/파일명.jpg"`처럼 넣습니다. `null`이면 `icon` 일러스트로 표시됩니다. 이미지 로드에 실패하면 자동으로 일러스트로 돌아갑니다.
 - `keywords` — 상품명에 없는 검색어(예: `돼지코`, `홋카이도`).
+
+> 새 탭을 늘리려면 `index.html`의 `.tabs`에 `<button role="tab" id="tab-<값>" data-tab="<값>">이름</button>`을 하나 더하면 됩니다(탭 이름은 버튼 글자를 그대로 씁니다).
 
 > ⚠️ 상단 대가성 문구(`이 페이지는 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다.`)와 카드 버튼, 하단 안내 문구는 지우지 마세요.
 
@@ -73,6 +77,7 @@ python3 -m http.server 8787
 ```
 
 `?q=1` 또는 `#1`로 들어오면 1번 상품만 보이게 검색어가 미리 채워집니다.
+`?tab=travel` · `?tab=living`으로 들어오면 해당 탭이 선택된 채로 열리고, 탭을 누르면 주소에도 바로 반영됩니다(전체 탭은 `tab` 파라미터 없음). 검색어와 탭은 함께 적용됩니다.
 
 ## 배포 — Cloudflare Pages
 

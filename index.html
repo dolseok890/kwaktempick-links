@@ -51,13 +51,21 @@
       </button>
     </div>
 
+    <div class="tabs" role="tablist" aria-label="상품 카테고리">
+      <button class="tab" type="button" role="tab" id="tab-all" data-tab="all" aria-controls="list-panel" aria-selected="true">전체</button>
+      <button class="tab" type="button" role="tab" id="tab-travel" data-tab="travel" aria-controls="list-panel" aria-selected="false" tabindex="-1">여행</button>
+      <button class="tab" type="button" role="tab" id="tab-living" data-tab="living" aria-controls="list-panel" aria-selected="false" tabindex="-1">생활용품</button>
+    </div>
+
     <section class="list" aria-labelledby="list-title">
       <div class="list-head">
         <h2 id="list-title">상품 링크</h2>
         <span id="count" class="count" aria-live="polite">불러오는 중…</span>
       </div>
-      <div id="cards" class="cards"></div>
-      <p id="status" class="status">상품을 불러오는 중이에요…</p>
+      <div id="list-panel" role="tabpanel" aria-labelledby="tab-all">
+        <div id="cards" class="cards"></div>
+        <div id="status" class="status" role="status">상품을 불러오는 중이에요…</div>
+      </div>
     </section>
 
     <footer class="foot">곽템픽 · 가격은 확인 시점 기준이며, 변동될 수 있어요.</footer>

@@ -2,7 +2,7 @@
   "brand": "곽템픽",
   "handle": "@kwaktempick",
   "disclosure": "이 페이지는 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다.",
-  "updatedAt": "2026-12-27",
+  "updatedAt": "2027-01-01",
   "products": [
     {
       "id": 1,
@@ -12,6 +12,7 @@
       "url": "https://naver.me/xON3G6Hp",
       "tag": "여행특가",
       "category": "travel",
+      "icon": "travel",
       "image": null,
       "keywords": ["삿포로", "홋카이도", "일본", "노랑풍선", "부산출발", "부산", "여행", "패키지", "4일", "스노우래프팅", "온천", "오타루", "비에이"]
     },
@@ -22,7 +23,8 @@
       "checkedAt": "2026.12.27",
       "url": "https://naver.me/FhuWAFKm",
       "tag": "여행필수",
-      "category": "adapter",
+      "category": "travel",
+      "icon": "adapter",
       "image": null,
       "keywords": ["스피노", "멀티어댑터", "어댑터", "돼지코", "변환플러그", "플러그", "해외여행", "여행필수", "유럽", "일본", "동남아", "충전"]
     },
@@ -33,7 +35,8 @@
       "checkedAt": "2026.12.27",
       "url": "https://naver.me/GFsKpgj9",
       "tag": "방한",
-      "category": "shoes",
+      "category": "travel",
+      "icon": "shoes",
       "image": null,
       "keywords": ["밸롭", "엠버", "패딩슈즈", "패딩신발", "방한", "겨울신발", "슈즈", "신발", "털신", "보온", "겨울"]
     },
@@ -44,7 +47,8 @@
       "checkedAt": "2026.12.27",
       "url": "https://naver.me/x52s0oxn",
       "tag": "기내·세면",
-      "category": "bottle",
+      "category": "travel",
+      "icon": "bottle",
       "image": null,
       "keywords": ["셀프천사", "실리콘", "공병", "브러쉬", "세트", "기내", "세면", "여행용", "화장품", "소분", "클렌징"]
     }

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  /* 카테고리별 얇은 선 일러스트 (48 viewBox, 외부 이미지 없이 깨지지 않는 썸네일) */
+  /* 썸네일·빈 상태용 얇은 선 일러스트 (48 viewBox, 외부 이미지 없이 깨지지 않는 그림) */
   var ICON_OPEN = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
   var ICONS = {
     travel: ICON_OPEN +
@@ -36,14 +36,33 @@
       '</svg>'
   };
 
+  /* 빈 상태 일러스트 */
+  var EMPTY_ICONS = {
+    category: ICON_OPEN +
+      '<path d="M12.5 18.5h23l1.7 18.3a3 3 0 0 1-3 3.2H13.8a3 3 0 0 1-3-3.2l1.7-18.3Z"/>' +
+      '<path d="M18.5 18.5v-1.8a5.5 5.5 0 0 1 11 0v1.8"/>' +
+      '<path class="accent" d="M24 34.5V28"/>' +
+      '<path class="accent" d="M24 28c-3.3 0-5.3-1.9-5.3-5.2 3.3 0 5.3 1.9 5.3 5.2Z"/>' +
+      '<path class="accent" d="M24 28c3.3 0 5.3-1.9 5.3-5.2-3.3 0-5.3 1.9-5.3 5.2Z"/>' +
+      '</svg>',
+    search: ICON_OPEN +
+      '<circle cx="21.5" cy="21.5" r="11"/>' +
+      '<path d="m30 30 9.5 9.5"/>' +
+      '<path class="accent" d="M16.8 21.5h9.4"/>' +
+      '</svg>'
+  };
+
   var cardsEl = document.getElementById('cards');
   var countEl = document.getElementById('count');
   var statusEl = document.getElementById('status');
   var inputEl = document.getElementById('q');
   var clearEl = document.getElementById('clear');
+  var panelEl = document.getElementById('list-panel');
+  var tabEls = Array.prototype.slice.call(document.querySelectorAll('.tabs [role="tab"]'));
 
   var products = [];
   var loaded = false;
+  var activeTab = 'all'; /* all | travel | living — 탭 버튼의 data-tab 값과 짝 */
 
   function esc(value) {
     return String(value == null ? '' : value)
@@ -95,12 +114,76 @@
     return function (p) { return searchText(p).indexOf(key) !== -1; };
   }
 
+  /* ── 카테고리 탭 ─────────────────────────────── */
+  function tabExists(tab) {
+    for (var i = 0; i < tabEls.length; i++) {
+      if (tabEls[i].getAttribute('data-tab') === tab) return true;
+    }
+    return false;
+  }
+
+  /* 탭 이름은 HTML의 탭 버튼 글자를 그대로 씁니다(전체·여행·생활용품). */
+  function tabLabel(tab) {
+    for (var i = 0; i < tabEls.length; i++) {
+      if (tabEls[i].getAttribute('data-tab') === tab) {
+        return String(tabEls[i].textContent || '').replace(/\s+/g, ' ').trim();
+      }
+    }
+    return '';
+  }
+
+  /* 상품의 category 값(travel·living)이 지금 탭과 맞는지. 전체 탭은 모두 보여 줍니다. */
+  function inTab(p) {
+    return activeTab === 'all' || p.category === activeTab;
+  }
+
+  function updateTabs() {
+    for (var i = 0; i < tabEls.length; i++) {
+      var on = tabEls[i].getAttribute('data-tab') === activeTab;
+      tabEls[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      tabEls[i].tabIndex = on ? 0 : -1;
+    }
+    if (panelEl) panelEl.setAttribute('aria-labelledby', 'tab-' + activeTab);
+  }
+
+  /* ?tab=travel / ?tab=living 을 주소에 반영(전체 탭이면 tab 파라미터를 지움) */
+  function syncUrlTab() {
+    try {
+      var url = new URL(window.location.href);
+      if (activeTab === 'all') url.searchParams.delete('tab');
+      else url.searchParams.set('tab', activeTab);
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) { /* 구형 브라우저는 그냥 무시 */ }
+  }
+
+  function tabFromUrl() {
+    try {
+      var t = new URLSearchParams(window.location.search).get('tab');
+      return t && tabExists(t) ? t : 'all';
+    } catch (e) { return 'all'; }
+  }
+
+  function setTab(tab) {
+    if (!tabExists(tab)) tab = 'all';
+    activeTab = tab;
+    updateTabs();
+    syncUrlTab();
+    render();
+  }
+
+  /* ── 카드 ───────────────────────────────────── */
+  /* 썸네일 일러스트: icon(그림) → category(여행만 travel 그림이 있음) → default 쇼핑백 */
+  function iconKey(p) {
+    if (p.icon && ICONS[p.icon]) return p.icon;
+    if (p.category && ICONS[p.category]) return p.category;
+    return 'default';
+  }
+
   function thumbHtml(p) {
-    var icon = ICONS[p.category] || ICONS["default"];
     if (p.image) {
       return '<img class="thumb-img" src="' + esc(p.image) + '" alt="" loading="lazy" decoding="async">';
     }
-    return icon;
+    return ICONS[iconKey(p)];
   }
 
   function cardHtml(p) {
@@ -112,7 +195,7 @@
     var tag = p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '';
     return (
       '<article class="card" data-id="' + esc(p.id) + '">' +
-        '<div class="thumb" data-cat="' + esc(p.category || 'default') + '" aria-hidden="true">' + thumbHtml(p) + '</div>' +
+        '<div class="thumb" data-icon="' + esc(iconKey(p)) + '" aria-hidden="true">' + thumbHtml(p) + '</div>' +
         '<div class="info">' +
           '<div class="eyebrow">' +
             '<span class="num" aria-label="' + esc(p.id) + '번">' + esc(numText(p.id)) + '</span>' +
@@ -126,40 +209,73 @@
     );
   }
 
-  function showStatus(html) {
+  function bindImageFallback() {
+    Array.prototype.forEach.call(cardsEl.querySelectorAll('img.thumb-img'), function (img) {
+      img.addEventListener('error', function () {
+        var box = img.parentElement;
+        var key = box && box.getAttribute('data-icon');
+        box.innerHTML = ICONS[key] || ICONS["default"];
+      });
+    });
+  }
+
+  /* ── 상태 문구·빈 화면 ─────────────────────── */
+  function showStatus(html, kind) {
     statusEl.innerHTML = html;
+    statusEl.className = 'status' + (kind ? ' status-' + kind : '');
     statusEl.hidden = false;
   }
 
   function hideStatus() {
     statusEl.hidden = true;
     statusEl.innerHTML = '';
+    statusEl.className = 'status';
   }
 
-  function bindImageFallback() {
-    Array.prototype.forEach.call(cardsEl.querySelectorAll('img.thumb-img'), function (img) {
-      img.addEventListener('error', function () {
-        var box = img.parentElement;
-        var cat = box && box.getAttribute('data-cat');
-        box.innerHTML = ICONS[cat] || ICONS["default"];
-      });
+  /* opts.title·opts.sub 는 호출한 쪽에서 이미 esc()를 거친 HTML 문자열이어야 합니다. */
+  function zeroState(opts) {
+    return (
+      '<div class="empty">' +
+        '<div class="empty-icon" aria-hidden="true">' + (EMPTY_ICONS[opts.icon] || EMPTY_ICONS.category) + '</div>' +
+        '<p class="empty-title">' + opts.title + '</p>' +
+        (opts.sub ? '<p class="empty-sub">' + opts.sub + '</p>' : '') +
+        (opts.button ? '<button type="button" class="retry" id="' + opts.button.id + '">' + esc(opts.button.label) + '</button>' : '') +
+      '</div>'
+    );
+  }
+
+  function bindShowAll() {
+    var btn = document.getElementById('show-all');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      inputEl.value = '';
+      if (activeTab === 'all') {
+        render();
+      } else {
+        setTab('all'); /* 전체 탭으로 옮기며 render()까지 실행 */
+      }
+      inputEl.focus();
     });
   }
 
   function render() {
     if (!loaded) return;
     var query = inputEl.value;
-    var active = query.trim().length > 0;
+    var q = query.trim();
+    var active = q.length > 0;
     clearEl.hidden = !active;
 
-    var list = products.filter(matcher(query));
+    var inCategory = products.filter(inTab);
+    var list = inCategory.filter(matcher(query));
+
     cardsEl.innerHTML = list.map(cardHtml).join('');
     bindImageFallback();
 
+    var label = tabLabel(activeTab) || '전체';
     if (active) {
-      countEl.textContent = '총 ' + list.length + '개 · 전체 ' + products.length + '개';
+      countEl.textContent = '총 ' + list.length + '개 · ' + label + ' ' + inCategory.length + '개';
     } else {
-      countEl.textContent = '총 ' + products.length + '개';
+      countEl.textContent = '총 ' + inCategory.length + '개';
     }
 
     if (list.length > 0) {
@@ -167,22 +283,37 @@
       return;
     }
 
-    if (products.length === 0) {
-      showStatus('아직 등록된 상품이 없어요.<br>곧 새 상품을 올릴게요.');
-    } else {
-      showStatus(
-        '‘' + esc(query.trim()) + '’에 맞는 상품이 없어요.<br>번호(예: 1)나 상품명 일부로 다시 찾아보세요.' +
-        '<br><button type="button" class="retry" id="show-all">전체 상품 보기</button>'
-      );
-      var btn = document.getElementById('show-all');
-      if (btn) {
-        btn.addEventListener('click', function () {
-          inputEl.value = '';
-          render();
-          inputEl.focus();
-        });
+    /* 빈 화면 1 — 이 카테고리에 아직 상품이 없음 */
+    if (inCategory.length === 0) {
+      if (activeTab === 'all') {
+        showStatus(zeroState({
+          icon: 'category',
+          title: '아직 등록된 상품이 없어요.',
+          sub: '곧 새 상품을 올릴게요.'
+        }), 'empty');
+      } else {
+        showStatus(zeroState({
+          icon: 'category',
+          title: '곧 ' + esc(label) + ' 추천이 올라와요.',
+          sub: '좋은 상품을 고르는 대로 이곳에 모아 보여 드릴게요.',
+          button: { label: '전체 보기', id: 'show-all' }
+        }), 'empty');
+        bindShowAll();
       }
+      return;
     }
+
+    /* 빈 화면 2 — 검색어에 맞는 상품이 없음 */
+    var sub = activeTab === 'all'
+      ? '번호(예: 1)나 상품명 일부로 다시 찾아보세요.'
+      : '‘' + esc(label) + '’ 안에서 찾지 못했어요.<br>번호(예: 1)나 상품명 일부로 다시 찾아보세요.';
+    showStatus(zeroState({
+      icon: 'search',
+      title: '‘' + esc(q) + '’에 맞는 상품이 없어요.',
+      sub: sub,
+      button: { label: '전체 상품 보기', id: 'show-all' }
+    }), 'empty');
+    bindShowAll();
   }
 
   function load() {
@@ -213,6 +344,7 @@
       });
   }
 
+  /* ── 이벤트 ─────────────────────────────────── */
   inputEl.addEventListener('input', render);
   inputEl.addEventListener('search', render);
   clearEl.addEventListener('click', function () {
@@ -221,7 +353,41 @@
     inputEl.focus();
   });
 
-  /* ?q=1 또는 #1 로 들어오면 번호를 미리 채워 보여 줍니다. */
+  tabEls.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setTab(btn.getAttribute('data-tab'));
+    });
+  });
+
+  /* 탭 바에서 ←/→/Home/End 로 탭을 옮겨 다닐 수 있게 */
+  if (tabEls.length && tabEls[0].parentElement) {
+    tabEls[0].parentElement.addEventListener('keydown', function (e) {
+      var i = tabEls.indexOf(document.activeElement);
+      if (i === -1) return;
+      var next = -1;
+      if (e.key === 'ArrowRight') next = (i + 1) % tabEls.length;
+      else if (e.key === 'ArrowLeft') next = (i - 1 + tabEls.length) % tabEls.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabEls.length - 1;
+      if (next === -1) return;
+      e.preventDefault();
+      tabEls[next].focus();
+      setTab(tabEls[next].getAttribute('data-tab'));
+    });
+  }
+
+  window.addEventListener('popstate', function () {
+    var t = tabFromUrl();
+    if (t !== activeTab) {
+      activeTab = t;
+      updateTabs();
+      render();
+    }
+  });
+
+  /* ?tab=travel · ?tab=living 으로 들어오면 그 탭을 열고, ?q=1 또는 #1 이면 번호를 미리 채워 보여 줍니다. */
+  activeTab = tabFromUrl();
+  updateTabs();
   try {
     var params = new URLSearchParams(window.location.search);
     var initial = params.get('q') || '';
